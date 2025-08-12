@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>knowledge_base</title>
+    <link rel="stylesheet" type="text/css" href= "{{ url_for('static', filename = 'css/knowledge_base.css') }}">
+</head>
+
+<body>
+    <div class="uppart">
+        <div class="welcome-message">
+            <h2>Welcome back, {{ user.name }}</h2>
+            <p>Which knowledge base are we going to use today?</p>
+        </div>
+        <button class="create-kb" id="createKbBtn">+ Create Knowledge Base</button>
+    </div>
+
+    <div class="kb-list">
+        {% if custom_names %}
+            {% for custom_name in custom_names %}
+                {% set model = models[custom_name] %}
+                <div class="kb-item" onclick="navigateToEmbedding('{{ model.customName }}')">
+                    <div class="kb-icons">
+                        <!-- Document icon from Flaticon -->
+                        <img class="doc-icon" src="https://cdn-icons-png.flaticon.com/512/2991/2991112.png" alt="Document icon">
+                        <!-- Three dots menu icon from Iconify -->
+                        <img class="dots-icon" src="https://api.iconify.design/mdi:dots-vertical.svg" alt="Menu icon" onclick="event.stopPropagation(); showDeleteMenu(this, '{{ model.customName }}')">
+                        <div class="delete-menu" data-custom-name="{{ model.customName }}">
+                            <button class="delete-button" onclick="event.stopPropagation(); deleteKnowledgeBase('{{ model.customName }}')">Delete</button>
+                        </div>
+                    </div>
+                    <p class="kb-name">{{ model.customName }}</p>
+                    <p class="kb-docs">{{ model.numDocs }} Docs</p>
+                    <p class="kb-model">{{ model.embedmodel }}</p>
+                    <p class="kb-model">{{ model.modelName }}</p>
+                    <p class="kb-model">{{ model.modelType }}</p>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon">📚</div>
+                No Knowledge Base Available
+            </div>
+        {% endif %}
+    </div>
+
+    <div id="modelModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Configure DataBase</h4>
+            </div>
+            <form id="kbForm" action="{{ url_for('embed.databaseconfig') }}" method="POST">
+                <div class="form-group">
+                    <label for="customName">Custom Name</label>
+                    <input type="text" id="customName" name="customName" class="form-control" placeholder="Give your model a custom name" required>
+                </div>
+                <div class="form-group">
+                    <label for="modelType">Embedding Model</label>
+                    <select id="modelType" name="embedmodel" class="form-control" required>
+                        {% for model_name in embedmodels %}
+                            <option value="{{ model_name }}">{{ model_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const createKbBtn = document.getElementById('createKbBtn');
+            const modal = document.getElementById('modelModal');
+            const kbForm = document.getElementById('kbForm');
+            
+            // Open modal when create button is clicked
+            createKbBtn.addEventListener('click', function() {
+                modal.style.display = 'flex';
+            });
+            
+            // Close modal when clicking outside the modal content
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) {
+                    closeModal();
+                }
+            });
+            
+            // Handle form submission
+            kbForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveModel();
+            });
+        });
+        
+        function closeModal() {
+            document.getElementById('modelModal').style.display = 'none';
+        }
+        
+        function saveModel() {
+            const form = document.getElementById('kbForm');
+            const formData = new FormData(form);
+            const customName = formData.get('customName');
+            const existingCustomNames = {{ custom_names | tojson }};
+
+            if (existingCustomNames.includes(customName)) {
+                alert('Database with this custom name already exists!');
+                return; 
+            }
+            
+            fetch(form.action, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (response.ok) {
+                    window.location.reload();
+                } else {
+                    alert('error, try again!');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('save info error');
+            });
+        }
+
+        function showDeleteMenu(icon, customName) {
+            const kbItem = icon.closest('.kb-item');
+            const deleteMenu = kbItem.querySelector('.delete-menu');
+            deleteMenu.style.display = 'block';
+
+            document.addEventListener('click', function(event) {
+                if (!kbItem.contains(event.target)) {
+                    deleteMenu.style.display = 'none';
+                }
+            });
+        }
+
+        function deleteKnowledgeBase(customName) {
+            const url = "{{ url_for('embed.delete_knowledge_base') }}";
+            const formData = new FormData();
+            formData.append('customName', customName);
+
+            fetch(url, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (response.ok) {
+                    window.location.reload();
+                } else {
+                    alert('Delete error, try again!');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Delete info error');
+            });
+        }
+
+        function navigateToEmbedding(customName) {
+            // Create a form dynamically
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = "{{ url_for('embed.embedding') }}";
+            
+            // Add the customName as a hidden input
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'customName';
+            input.value = customName;
+            form.appendChild(input);
+            document.body.appendChild(form);
+            form.submit();
+        }
+    </script>
+</body>
+</html>

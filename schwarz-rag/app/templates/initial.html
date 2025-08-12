@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>initial</title>
+    <!-- <link rel="stylesheet" href="../static/css/initialpage.css"> -->
+    <link rel="stylesheet" type="text/css" href= "{{ url_for('static', filename = 'css/initialpage.css') }}">
+</head>
+<body>
+    <div class="navbar-top">
+        <a href="">SchwarzRAG</a>
+        <a href="">Docs</a>
+        <a href="">Blog</a>
+        <a href="https://github.com" class="github-link">
+            <img src="https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png" 
+                 alt="GitHub" 
+                 class="github-icon">
+        </a>
+        <div class="user-info" id="userInfo">
+            <div class="user-avatar">
+                {% set random_seed = range(1, 100000)|random %}
+                <img src="https://api.dicebear.com/7.x/pixel-art/svg?seed={{ random_seed }}" alt="user">
+            </div>
+            <div class="user-name">{{ user.name }}</div>
+            <div class="user-dropdown" id="userDropdown">
+                <div class="user-dropdown-username">{{ user.name }}</div>
+                <a class="user-dropdown-logout" href="{{ url_for('auth.logout') }}">Logout</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const userInfo = document.getElementById('userInfo');
+            const dropdown = document.getElementById('userDropdown');
+            
+            if (userInfo && dropdown) {
+                userInfo.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    dropdown.classList.toggle('show');
+                });
+
+                document.addEventListener('click', function() {
+                    dropdown.classList.remove('show');
+                });
+
+                dropdown.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                });
+            }
+        });
+    </script>
+
+    <div class="dashboard-wrapper">
+        <div class="dashboard-container">
+            <!-- Model Card - Links to model.html -->
+            <a href="{{ url_for('model.model') }}" class="dashboard-card">
+                <div class="card-title">Model</div>
+                <img src="https://cdn-icons-png.flaticon.com/512/2489/2489076.png" alt="Model" class="card-image">
+                <div class="card-tooltip">Configure and initialize LLM and Embedding Models with advanced settings for optimal AI performance</div>
+            </a>
+            
+            <!-- Dataset Card - Links to embed.html -->
+            <a href="{{ url_for('embed.embed') }}" class="dashboard-card">
+                <div class="card-title">Dataset</div>
+                <img src="https://cdn-icons-png.flaticon.com/512/2933/2933245.png" alt="Dataset" class="card-image">
+                <div class="card-tooltip">Create, manage and optimize your custom knowledge base with multiple document formats and sources</div>
+            </a>
+            
+            <!-- Chat Card - Links to chat.html -->
+            <a href="{{ url_for('chat.chat') }}" class="dashboard-card">
+                <div class="card-title">Chat</div>
+                <img src="https://cdn-icons-png.flaticon.com/512/1041/1041916.png" alt="Chat" class="card-image">
+                <div class="card-tooltip">Engage in intelligent conversations with your AI assistant powered by your custom knowledge base</div>
+            </a>
+        </div>
+    </div>
+
+    <div class="footer">
+        &copy; 2023 SchwarzRAG. All rights reserved.
+    </div>
+</body>
+</html>
+    

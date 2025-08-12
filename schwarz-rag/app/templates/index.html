@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>index</title>
+    <link rel="stylesheet" type="text/css" href= "{{ url_for('static', filename = 'css/index.css') }}">
+</head>
+<body>
+    <!-- Top Navbar -->
+    <div class="navbar-top">
+        <a href="">SchwarzRAG</a>
+        <a href="">Docs</a>
+        <a href="">Blog</a>
+        <a href="https://github.com" class="github-link">
+            <img src="https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png" 
+                 alt="GitHub" 
+                 class="github-icon">
+        </a>
+        <div class="user-info" id="userInfo">
+            <div class="user-avatar">
+                {% set random_seed = range(1, 100000)|random %}
+                <img src="https://api.dicebear.com/7.x/pixel-art/svg?seed={{ random_seed }}" alt="user">
+            </div>
+            <div class="user-name">{{ user.name }}</div>
+            <div class="user-dropdown" id="userDropdown">
+                <div class="user-dropdown-username">{{ user.name }}</div>
+                <a class="user-dropdown-logout" href="{{ url_for('auth.logout') }}">Logout</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Layout -->
+    <div class="main-container">
+        <!-- Left Navbar -->
+        <div class="navbar-left">
+            <div class="nav-item {% if current_page == 'model' %}active{% endif %}" onclick="loadPage('{{ url_for('model.select_model')}}', this)">Model</div>
+            <div class="nav-item {% if current_page == 'dataset'%}active{% endif %}" id="datasetNavItem" onclick="toggleSubItems()">Dataset</div>
+            <div class="sub-nav-item-container">
+                <div class="sub-nav-item" onclick="loadPage('{{ url_for('embed.select_embed')}}', this)">Setting</div>
+                <div class="sub-nav-item {% if current_page == 'dataset' %}active{% endif %}" onclick="loadPage('{{ url_for('embed.source_embed')}}', this)">Source</div>
+            </div>
+            <div class="nav-item {% if current_page == 'chat' %}active{% endif %}" onclick="loadPage('{{ url_for('chat.chat_main')}}', this)">Chat</div>
+        </div>
+
+        <!-- Right Content -->
+        <div class="content-container">
+            <iframe id="content-frame" src="{{ url_for('model.select_model' if current_page == 'model' 
+            else 'embed.source_embed' if current_page == 'dataset'
+            else 'chat.chat_main') }}">
+            </iframe>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const userInfo = document.getElementById('userInfo');
+        const dropdown = document.getElementById('userDropdown');
+
+        if (userInfo && dropdown) {
+            userInfo.addEventListener('click', (e) => {
+                e.stopPropagation();
+                dropdown.classList.toggle('show');
+            });
+
+            document.addEventListener('click', () => {
+                dropdown.classList.remove('show');
+            });
+
+            dropdown.addEventListener('click', (e) => {
+                e.stopPropagation();
+            });
+        }
+
+        const subNavItems = document.querySelectorAll('.sub-nav-item');
+        const datasetNavItem = document.querySelector('.navbar-left .nav-item:nth-child(2)');
+
+        // Show sub-items if current_page is dataset-related on initial load
+        if ({{ 'true' if current_page == 'dataset' else 'false' }}) {
+            subNavItems.forEach(item => item.style.display = 'block');
+        }
+
+        window.loadPage = (pageUrl, el) => {
+            document.querySelectorAll('.nav-item, .sub-nav-item').forEach(item => item.classList.remove('active'));
+            if (el) {
+                el.classList.add('active');
+                if (el.classList.contains('sub-nav-item')) {
+                    datasetNavItem.classList.add('active');
+                    subNavItems.forEach(item => item.style.display = 'block');
+                } else {
+                    subNavItems.forEach(item => item.style.display = 'none');
+                }
+            }
+            document.getElementById('content-frame').src = pageUrl;
+        };
+
+        window.toggleSubItems = () => {
+            const anySubItemVisible = Array.from(subNavItems).some(item => 
+                item.style.display === 'block' || item.style.display === ''
+            );
+            if (anySubItemVisible) {
+                subNavItems.forEach(item => item.style.display = 'none');
+                datasetNavItem.classList.remove('active');
+            } else {
+                subNavItems.forEach(item => item.style.display = 'block');
+                datasetNavItem.classList.add('active');
+            }
+        };
+
+        window.loadDatasetPage = (el) => {
+            document.querySelectorAll('.nav-item, .sub-nav-item').forEach(item => item.classList.remove('active'));
+            el.classList.add('active');
+            const sourceSubItem = document.querySelector('.sub-nav-item:nth-child(2)');
+            sourceSubItem.classList.add('active');
+            subNavItems.forEach(item => item.style.display = 'block');
+            document.getElementById('content-frame').src = '{{ url_for('embed.source_embed') }}';
+        };
+    });
+    </script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Embed Model Selection</title>
+    <!-- <link rel="stylesheet" href="../static/css/model.css"> -->
+    <link rel="stylesheet" type="text/css" href= "{{ url_for('static', filename = 'css/model.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="current-model model-section">
+            <h3>Your Current Embed Model</h3>
+            <div class="model-list">
+                {% if custom_names %}
+                    {% for custom_name in custom_names %}
+                        {% set model = models[custom_name] %}
+                        <div class="current-model-item" onclick="openEditModal('{{ custom_name }}')">
+                            <div class="current-model-name">
+                                <p class="custom-name">{{ model.customName }}</p>
+                                <p>Model: {{ model.modelName }}</p>
+                                <p>Type: {{ model.modelType }}</p>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="model-item no-model">
+                        No Embed model selected
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div id="current-Modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 class="modal-title">Current Embed Model</h4>
+                </div>    
+                <p id="modal-customName"></p>
+                <p id="modal-modelName"></p>
+                <p id="modal-modelType"></p>
+                <p id="modal-apiKey"></p>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" onclick="closeModal()">Close</button>
+                    <button class="btn btn-danger" type="button" id="delete-btn">Delete</button>
+                </div>
+            </div>
+        </div>        
+        
+        <div class="available-models model-section">
+            <h3>Available Embed Models</h3>
+            <div class="model-list">
+                <div class="model-item" onclick="openModal('Aliyun')">
+                    <img src="https://via.placeholder.com/200?text=Aliyun" alt="Aliyun" class="model-image">
+                    <div class="model-name">Aliyun</div>
+                </div>
+                <div class="model-item" onclick="openModal('OpenAI')">
+                    <img src="https://via.placeholder.com/200?text=OpenAI" alt="OpenAI" class="model-image">
+                    <div class="model-name">OpenAI</div>
+                </div>
+                <div class="model-item">
+                    <img src="https://www.anthropic.com/favicon.ico" alt="Claude" class="model-image">
+                    <div class="model-name">Claude</div>
+                </div>
+                <div class="model-item">
+                    <img src="https://www.gstatic.com/lamda/images/favicon_v1_150160cddff7f294ce30.svg" alt="Gemini" class="model-image">
+                    <div class="model-name">Gemini</div>
+                </div>
+                <div class="model-item">
+                    <img src="https://ai.meta.com/favicon.ico" alt="LLaMA" class="model-image">
+                    <div class="model-name">LLaMA</div>
+                </div>
+                <div class="model-item">
+                    <img src="https://mistral.ai/favicon.ico" alt="Mistral" class="model-image">
+                    <div class="model-name">Mistral</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modelModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Configure Embed Model</h4>
+            </div>
+            <form action="{{ url_for('embed.embedconfig') }}" method="POST">
+                <div class="form-group">
+                    <label for="modelName">Model</label>
+                    <input type="text" id="modelName" name="modelName" class="form-control" readonly>
+                </div>
+                <div class="form-group">
+                    <label for="apiKey">API Key</label>
+                    <input type="password" id="apiKey" name="apiKey" class="form-control" placeholder="Enter your API key"  required>
+                </div>
+                <div class="form-group">
+                    <label for="modelType">Model Type</label>
+                    <select id="modelType" name="modelType" class="form-control">
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="customName">Custom Name</label>
+                    <input type="text" id="customName" name="customName" class="form-control" placeholder="Give your model a custom name"  required>
+                </div>     
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                    <button class="btn btn-primary" type="button" onclick="saveModel()">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openModal(model) {
+            const modal = document.getElementById('modelModal');
+            document.getElementById('modelName').value = model;
+            
+            const modelTypeSelect = document.getElementById('modelType');
+            modelTypeSelect.innerHTML = '';
+            
+            if (model === 'Aliyun') {
+                addOption(modelTypeSelect, 'text-embedding-v1', 'text-embedding-v1');
+                addOption(modelTypeSelect, 'text-embedding-v2', 'text-embedding-v2');
+                addOption(modelTypeSelect, 'text-embedding-v3', 'text-embedding-v3');
+            } else if (model === 'OpenAI') {
+                addOption(modelTypeSelect, 'gpt-4', 'GPT-4');
+                addOption(modelTypeSelect, 'gpt-3.5-turbo', 'GPT-3.5 Turbo');
+            } 
+
+            modal.style.display = 'flex';
+        }
+        
+        function openEditModal(customName) {
+            const models = {{ models | tojson }};
+            const model = models[customName];
+            const modal = document.getElementById('current-Modal');
+
+            modal.querySelector('.modal-content .modal-title').textContent = "Edit Model: " + customName;
+            modal.querySelector('#modal-customName').textContent = "Custom Name: " + customName;
+            modal.querySelector('#modal-modelName').textContent = "Model Name: " + model.modelName;
+            modal.querySelector('#modal-modelType').textContent = "Model Type: " + model.modelType;
+            modal.querySelector('#modal-apiKey').textContent = "API Key: " + model.apiKey;
+
+            const deleteBtn = modal.querySelector('#delete-btn');
+            deleteBtn.onclick = function () {
+                fetch("{{ url_for('embed.delete_embed_route') }}", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ customName: customName })
+                })
+                .then(response => {
+                    if (response.ok) {
+                        window.location.reload();
+                    } else {
+                        alert("Failed to delete model.");
+                    }
+                });
+            };
+            modal.style.display = 'flex';
+        }
+
+        function addOption(selectElement, value, text) {
+            const option = document.createElement('option');
+            option.value = value;
+            option.textContent = text;
+            selectElement.appendChild(option);
+        }
+        
+        function closeModal() {
+            document.querySelectorAll('.modal').forEach(modal => {
+                modal.style.display = 'none';
+            });
+            document.getElementById('apiKey').value = '';
+        }
+
+        function saveModel() {
+            const existingCustomNames = {{ custom_names | tojson }};
+            const modelName = document.getElementById('modelName').value;
+            const apiKey = document.getElementById('apiKey').value;
+            const modelType = document.getElementById('modelType').value;
+            const customName = document.getElementById('customName').value.trim();
+            
+            if (!apiKey) {
+                alert('Please enter your API key');
+                return;
+            }
+            
+            if (existingCustomNames.includes(customName)) {
+                alert('Model with this custom name already exists!');
+                return;
+            }
+
+            document.querySelector('#modelModal form').submit();
+        }
+        
+        window.onload = function () {
+        const error = "{{ error|default('') }}";
+        if (error.trim() !== "") {
+            document.getElementById('modelModal').style.display = 'flex';
+        }
+    };
+    </script>
+</body>
+</html>

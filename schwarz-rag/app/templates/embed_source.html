@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Management System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" type="text/css" href= "{{ url_for('static', filename = 'css/embed_source.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="uppart">
+            <div class="welcome-message">
+                <h2>Database: {{ database_page }}</h2>
+                <p>Questions and answers can only be answered after the parsing is successful</p>
+            </div>
+            <a href="{{ url_for('embed.source_embed') }}">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+        </div>
+        
+        <div class="downpart">
+            <div class="header-section">
+                <div class="header-content">
+                    <h2>File Management</h2>
+                    <div class="search-add-container">
+                        <input type="search" placeholder="Search files...">
+                        <button id="openModalBtn" class="btn">
+                            <i class="fas fa-plus"></i> Add File
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>File Type</th>
+                        <th>Upload Time</th>
+                        <th>Parsing Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if documents %}
+                        {% for document_name, document in documents.items() %}
+                            <tr>
+                                <td><span class="file-icon"><i class="far fa-file-pdf"></i></span> {{ document.name }}</td>
+                                <td><span class="file-type">{{ document.file_type }}</span></td>
+                                <td>{{ document.upload_time }}</td>
+                                <td>
+                                    <span class="status 
+                                    {% if document.parsing_status == 'success' %}status-success
+                                    {% elif document.parsing_status == 'pending' %}status-pending
+                                    {% elif document.parsing_status == 'embedding' %}status-embedding
+                                    {% elif document.parsing_status == 'error' %}status-error
+                                    {% endif %}">
+                                    <span class="status-indicator"></span> {{ document.parsing_status }}
+                                </span>
+                                </td>
+                                <td class="actions">
+                                    <button class="action-btn" title="Link" onclick="copyToClipboard('{{ document.file_path }}')">
+                                        <i class="fas fa-link" data-link="{{ document.file_path }}"></i>
+                                    </button>
+
+                                    <button class="action-btn" title="Preview" onclick="window.open('{{ url_for('embed.download', file=document|tojson|safe, state=0) }}', '_blank')">
+                                        <i class="far fa-eye"></i>
+                                    </button>
+                                    <a href="{{ url_for('embed.download', file=document|tojson|safe, state=1) }}" class="action-btn" title="Download">
+                                        <i class="fas fa-download"></i>
+                                    </a>
+
+                                    <a href="{{ url_for('embed.delete_document', file_name=document.name) }}" class="action-btn" title="Delete">
+                                        <i class="far fa-trash-alt"></i>
+                                    </a>
+                                                                
+                                    <!-- <button class="action-btn delete" title="Delete">
+                                        <i class="far fa-trash-alt"></i>
+                                    </button> -->
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="5">
+                                <div class="empty-state">
+                                    <i class="far fa-folder-open"></i>
+                                    <h3>No Files Found</h3>
+                                    <p>Upload your first file to get started</p>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+
+    <!-- 上传模态框 -->
+    <div id="uploadModal" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">Upload Files</div>
+            </div>
+            <div class="modal-tabs">
+                <div class="modal-tab active">File</div>
+                <div class="modal-tab">URL</div>
+            </div>
+            <form id="uploadForm" action="{{ url_for('embed.upload') }}" method="post" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <div class="upload-area" id="dropArea">
+                        <div class="upload-icon">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                        </div>
+                        <div class="upload-text">Click or drag file to this area</div>
+                        <div class="upload-hint">Support single or multiple file uploads</div>
+                        <input type="file" id="fileInput" name="file" multiple style="display: none;">
+                        <div id="fileList" class="file-list"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn cancel-button">Cancel</button>
+                    <button type="submit" class="btn confirm-button">Upload</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        // 获取相关 DOM 元素
+        const openModalBtn = document.getElementById('openModalBtn');
+        const modalOverlay = document.getElementById('uploadModal');
+        const cancelBtn = document.querySelector('.cancel-button');
+        const tabs = document.querySelectorAll('.modal-tab');
+        const dropArea = document.getElementById('dropArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileList = document.getElementById('fileList');
+        const uploadForm = document.getElementById('uploadForm');
+
+        // 打开模态框
+        openModalBtn.addEventListener('click', () => {
+            modalOverlay.classList.add('active');
+        });
+
+        // 关闭模态框
+        function closeModal() {
+            modalOverlay.classList.remove('active');
+            // 重置文件列表
+            resetFileList();
+        }
+
+        cancelBtn.addEventListener('click', closeModal);
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) {
+                closeModal();
+            }
+        });
+
+        // 标签切换
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+            });
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        function highlight() {
+            dropArea.classList.add('highlight');
+        }
+
+        function unhighlight() {
+            dropArea.classList.remove('highlight');
+        }
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, preventDefaults, false);
+        });
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropArea.addEventListener(eventName, highlight, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, unhighlight, false);
+        });
+
+        dropArea.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+            fileInput.files = files; 
+        });
+
+        dropArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        function handleFiles(files) {
+            fileList.innerHTML = ''; 
+
+            if (files.length === 0) return;
+
+            const fileCount = document.createElement('div');
+            fileCount.className = 'file-count';
+            fileCount.textContent = `${files.length} file(s) selected`;
+            fileList.appendChild(fileCount);
+
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const fileItem = document.createElement('div');
+                fileItem.className = 'file-item';
+
+                const fileIcon = document.createElement('i');
+                fileIcon.className = getFileIconClass(file.name);
+
+                const fileName = document.createElement('span');
+                fileName.textContent = file.name;
+
+                const fileSize = document.createElement('span');
+                fileSize.className = 'file-size';
+                fileSize.textContent = formatFileSize(file.size);
+
+                fileItem.appendChild(fileIcon);
+                fileItem.appendChild(fileName);
+                fileItem.appendChild(fileSize);
+                fileList.appendChild(fileItem);
+            }
+        }
+
+        function getFileIconClass(filename) {
+            const extension = filename.split('.').pop().toLowerCase();
+            const iconClasses = {
+                pdf: 'far fa-file-pdf',
+                doc: 'far fa-file-word',
+                docx: 'far fa-file-word',
+                xls: 'far fa-file-excel',
+                xlsx: 'far fa-file-excel',
+                ppt: 'far fa-file-powerpoint',
+                pptx: 'far fa-file-powerpoint',
+                txt: 'far fa-file-alt',
+                csv: 'far fa-file-csv',
+                jpg: 'far fa-file-image',
+                jpeg: 'far fa-file-image',
+                png: 'far fa-file-image',
+                gif: 'far fa-file-image',
+                zip: 'far fa-file-archive',
+                rar: 'far fa-file-archive',
+                mp3: 'far fa-file-audio',
+                wav: 'far fa-file-audio',
+                mp4: 'far fa-file-video',
+                mov: 'far fa-file-video'
+            };
+
+            return iconClasses[extension] || 'far fa-file';
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function resetFileList() {
+            fileList.innerHTML = '';
+            fileInput.value = '';
+        }
+
+        uploadForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!fileInput.files || fileInput.files.length === 0) {
+                alert('Please select at least one file to upload');
+                return;
+            }
+
+            const formData = new FormData(uploadForm);
+            const submitBtn = uploadForm.querySelector('.confirm-button');
+
+            try {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Uploading...';
+
+                const response = await fetch(uploadForm.action, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    alert('Files uploaded successfully!');
+                    closeModal();
+                    window.location.reload();
+                    resetFileList();
+                } else {
+                    throw new Error('Upload failed');
+                }
+
+            } catch (error) {
+                console.error('Upload error:', error);
+                alert('Error uploading files. Please try again.');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Upload';
+            }
+        });
+        // Copy file path to clipboard
+        function copyToClipboard(filePath) {
+            navigator.clipboard.writeText(filePath).then(() => {
+                // Optional: Show a tooltip or notification that the path was copied
+                alert('File path copied to clipboard: ' + filePath);
+            }).catch(err => {
+                console.error('Failed to copy file path: ', err);
+            });
+        }  
+    </script>
+</body>
+</html>

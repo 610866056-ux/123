@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SchwarzRAG Chat</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='css/chat.css') }}">
+</head>
+
+<body>
+    <div class="sidebar">
+        <h1>SchwarzRAG</h1>
+        <div class="New_Chat" onclick="window.location.href='{{ url_for('chat.chat_main') }}'">+ New Chat</div>
+        {% if history_infos %}
+        <div class="history">
+            {% for history_id, history in history_infos.items() %}
+            <div class="history_bar {% if history_id == current_history.history_id %}active{% endif %}"
+                data-history='{{ history|tojson|safe }}' onclick="navigateTochat_message(this.dataset.history)">
+                {{ history.history_title }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="chat_section">
+        {% if current_history %}
+        <script>let currentHistory = {{ current_history | tojson | safe }};</script>
+        <h1 class="chat_name">{{ current_history.history_title }}</h1>
+        <div class="chat_information" id="chatContainer">
+            <div class="chat_message">
+                {% for message in history_contest %}
+                {% if message.startswith("USER: ") %}
+                <div class="user_message">
+                    <div class="human_message">{{ message[6:] }}</div>
+                </div>
+                {% elif message.startswith("ASSISTANT: ") %}
+                <div class="assistant_message">
+                    <div class="avatar">S</div>
+                    <div class="ai_message">{{ message[11:] }}</div>
+                </div>
+                {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <script>let currentHistory = null;</script>
+        <div class="chat_New">
+            <h1>Hi, I'm SchwarzRAG.</h1>
+            <p>How can I help you today?</p>
+        </div>
+        {% endif %}
+
+        <div class="chat_input">
+            <div class="input_container">
+                <textarea id="user_input" class="chat_question" placeholder="Ask SchwarzRAG anything..."></textarea>
+                <div class="method_part">
+                    <div class="option_row">
+                        <input type="checkbox" id="web_option" name="web_option" style="display: none;">
+                        <label for="web_option"><i class="fas fa-globe"></i> WEB</label>
+                    </div>
+                    <div class="option_row">
+                        <input type="checkbox" id="rag_option" name="rag_option" style="display: none;">
+                        <label for="rag_option"><i class="fas fa-book"></i> RAG</label>
+                    </div>
+                </div>
+                <button id="sendBtn" class="input_but" type="button">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M22 2L11 13" stroke="white" stroke-width="2" stroke-linecap="round"
+                            stroke-linejoin="round" />
+                        <path d="M22 2L15 22L11 13L2 9L22 2Z" stroke="white" stroke-width="2" stroke-linecap="round"
+                            stroke-linejoin="round" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="info">SchwarzRAG can make mistakes. Check important info.</div>
+    </div>
+
+    <script>
+        function navigateTochat_message(historyJson) {
+            const history = JSON.parse(historyJson);
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = "{{ url_for('chat.chat_message') }}";
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'history';
+            input.value = historyJson;
+            form.appendChild(input);
+            document.body.appendChild(form);
+            form.submit();
+        }
+
+        document.getElementById("sendBtn").addEventListener("click", async () => {
+            const inputField = document.getElementById("user_input");
+            const webOption = document.getElementById("web_option").checked;
+            const ragOption = document.getElementById("rag_option").checked;
+            const userMessage = inputField.value.trim();
+            if (!userMessage) return;
+
+            const chatBox = document.querySelector(".chat_message");
+
+            // 添加用户消息
+            const userMsgDiv = document.createElement("div");
+            userMsgDiv.className = "user_message";
+            userMsgDiv.innerHTML = `<div class="human_message">${userMessage}</div>`;
+            chatBox.appendChild(userMsgDiv);
+
+            // 添加 AI 回答占位
+            const assistantDiv = document.createElement("div");
+            assistantDiv.className = "assistant_message";
+            assistantDiv.innerHTML = `
+    <div class="avatar">S</div>
+    <div class="ai_message"></div>
+`;
+            chatBox.appendChild(assistantDiv);
+
+            const aiBox = assistantDiv.querySelector(".ai_message");  // <-- 关键修复点
+            inputField.value = "";
+
+            const formData = new FormData();
+            formData.append("user_input", userMessage);
+            if (webOption) formData.append("web_option", "on");
+            if (ragOption) formData.append("rag_option", "on");
+            if (currentHistory) {
+                formData.append("history", JSON.stringify(currentHistory));
+            }
+
+            const response = await fetch("{{ url_for('chat.query') }}", {
+                method: "POST",
+                body: formData
+            });
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder("utf-8");
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                aiBox.textContent += decoder.decode(value);
+            }
+
+            // 滚动到底部
+            const container = document.getElementById("chatContainer");
+            if (container) container.scrollTop = container.scrollHeight;
+        });
+
+    </script>
+</body>
+
+</html>

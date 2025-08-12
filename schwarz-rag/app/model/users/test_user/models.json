@@ -1,0 +1,7 @@
+{
+    "deepseek1": {
+        "modelName": "DeepSeek",
+        "apiKey": "api-1243124324",
+        "modelType": "deepseek-chat"
+    }
+}

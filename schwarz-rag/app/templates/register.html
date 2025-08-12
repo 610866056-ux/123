@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Register</title>
+    <!-- <link rel="stylesheet" href="static/login.css"> -->
+    <link rel="stylesheet" type="text/css" href= "{{ url_for('static', filename = 'css/auth.css') }}">
+</head>
+<body>
+    <div class="navbar-top">
+        <a href="">SchwarzRAG</a>
+        <a href="">Docs</a>
+        <a href="">Blog</a>
+        <a href="https://github.com" class="github-link">
+            <img src="https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png" 
+                 alt="GitHub" 
+                 class="github-icon">
+        </a>
+    </div>
+    <div class="header">
+        <h1>Schwarz RAG</h1>
+        <p class="subtitle">Your Science Assistant</p>
+    </div>
+    <div class="register-container">
+        <h2>Create an Account</h2>
+        {% if error %}
+            <p class="error">{{ error }}</p>
+        {% endif %}
+        {% if success %}
+        <p class="success">{{ success }}</p>
+        <script>
+            setTimeout(function() {
+                window.location.href = "{{ url_for('auth.home') }}";
+            }, 3000);
+        </script>
+        {% endif %}
+        <form action="{{ url_for('auth.register') }}" method="POST">
+            <div class="form-group">
+                <label for="name">Username</label>
+                <input type="text" id="name" name="name" placeholder="Choose a username" required>
+            </div>
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" placeholder="Enter your email" required>
+            </div>
+            <div class="form-group">
+                <label for="code">Password</label>
+                <input type="password" id="code" name="code" placeholder="Create a password" required>
+            </div>
+            <div class="form-group">
+                <label for="confirm_code">Confirm Password</label>
+                <input type="password" id="confirm_code" name="confirm_code" placeholder="Confirm your password" required>
+            </div>
+            <button type="submit">Register</button>
+            <div class="login-link">
+                Already have an account? <a href="{{ url_for('auth.login') }}">Login</a>
+            </div>
+        </form>
+    </div>
+    <div class="footer">
+        &copy; 2023 SchwarzRAG. All rights reserved.
+    </div>
+</body>
+</html>

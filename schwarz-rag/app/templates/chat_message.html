@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename = 'css/chat.css') }}">
+</head>
+
+<body>
+    {% if current_history %}
+    <h1 class="chat_name">{{ current_history.history_title }}</h1>
+    <div class="chat_information">
+        <div class="chat_message">
+            <div class="user_message">
+                <!-- <div class="avatar">U</div> -->
+                <div class="human_message">
+                </div>
+            </div>
+            <div class="assistant_message">
+                <div class="avatar">S</div>
+                <div class="ai_message">
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</body>
+
+</html>
